@@ -1,0 +1,46 @@
+name: Publish
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: marketplace-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extension-vsix
+          path: '*.vsix'
+          if-no-files-found: error
+      - name: Publish to Visual Studio Marketplace
+        run: npx vsce publish --oidc --packagePath "terminal-dictation-controls-$(node -p 'require("./package.json").version').vsix" --skip-duplicate
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          package="terminal-dictation-controls-${version}.vsix"
+          if gh release view "v${version}" >/dev/null 2>&1; then
+            gh release upload "v${version}" "$package" --clobber
+          else
+            gh release create "v${version}" "$package" --target "$GITHUB_SHA" \
+              --title "Terminal Dictation Controls ${version}" --generate-notes
+          fi
