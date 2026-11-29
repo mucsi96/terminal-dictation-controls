@@ -1,5 +1,7 @@
 # Terminal Dictation Controls
 
+<img src="media/icon.png" alt="Terminal Dictation Controls logo" width="128" height="128">
+
 **See when terminal dictation is active—even inside a full-screen terminal app.**
 
 Adds a microphone button and a distinct red stop button to VS Code's Terminal

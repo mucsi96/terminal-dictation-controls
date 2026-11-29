@@ -2,31 +2,49 @@
   "name": "terminal-dictation-controls",
   "displayName": "Terminal Dictation Controls",
   "description": "State-aware microphone and stop buttons outside the terminal text area.",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "publisher": "mucsi96",
+  "icon": "media/icon.png",
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "https://github.com/mucsi96/terminal-dictation-controls.git"
   },
   "homepage": "https://github.com/mucsi96/terminal-dictation-controls#readme",
-  "bugs": { "url": "https://github.com/mucsi96/terminal-dictation-controls/issues" },
-  "keywords": ["terminal", "dictation", "voice", "microphone", "opencode", "accessibility"],
+  "bugs": {
+    "url": "https://github.com/mucsi96/terminal-dictation-controls/issues"
+  },
+  "keywords": [
+    "terminal",
+    "dictation",
+    "voice",
+    "microphone",
+    "opencode",
+    "accessibility"
+  ],
   "pricing": "Free",
   "scripts": {
     "test": "node --test",
     "vscode:prepublish": "node --check extension.js && npm test",
     "package": "vsce package --no-dependencies"
   },
-  "devDependencies": { "@vscode/vsce": "4.1.1" },
+  "devDependencies": {
+    "@vscode/vsce": "4.1.1"
+  },
   "engines": {
     "vscode": "^1.132.0"
   },
-  "categories": ["Other"],
-  "extensionKind": ["ui"],
+  "categories": [
+    "Other"
+  ],
+  "extensionKind": [
+    "ui"
+  ],
   "main": "./extension.js",
   "capabilities": {
-    "untrustedWorkspaces": { "supported": true },
+    "untrustedWorkspaces": {
+      "supported": true
+    },
     "virtualWorkspaces": true
   },
   "contributes": {

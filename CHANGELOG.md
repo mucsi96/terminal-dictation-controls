@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- Add a 128×128 PNG logo for the Marketplace listing and an editable SVG source.
+
 ## 0.1.1
 
 - Prepare the extension for standalone public distribution.
