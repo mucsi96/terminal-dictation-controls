@@ -5,7 +5,7 @@
 - Add terminal-scoped Enter to stop/insert while the overlay is visible, without
   forwarding Enter to the terminal. Leave Escape's native behavior unchanged.
 - Simplify the overlay into a compact, monochrome, display-only status strip;
-  remove clickable buttons and offer a Command Palette action to hide it.
+  show only the animation and timer, and offer a Command Palette action to hide it.
 
 - Add an optional Windows native overlay for extension-driven dictation, with
   slide/fade transitions, startup spinner, decorative session animation, timer,

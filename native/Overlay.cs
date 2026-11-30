@@ -166,7 +166,7 @@ namespace TerminalDictationOverlay
             uint dpi = GetDpiForWindow(foreground);
             scale = (dpi == 0 ? 96 : dpi) / 96f;
             Rectangle area = Screen.FromHandle(foreground).WorkingArea;
-            Size = new Size(Px(280), Px(64));
+            Size = new Size(Px(144), Px(56));
             anchorX = area.Left + (area.Width - Width) / 2;
             anchorY = area.Bottom - Height - Px(24);
             using (GraphicsPath outline = Rounded(new RectangleF(0, 0, Width, Height), Px(10)))
@@ -235,7 +235,7 @@ namespace TerminalDictationOverlay
             graphics.ScaleTransform(scale, scale);
             graphics.SmoothingMode = SmoothingMode.AntiAlias;
             graphics.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
-            using (GraphicsPath outline = Rounded(new RectangleF(0.5f, 0.5f, 279, 63), 10))
+            using (GraphicsPath outline = Rounded(new RectangleF(0.5f, 0.5f, 143, 55), 10))
             using (Pen border = new Pen(Color.FromArgb(55, 59, 65)))
                 graphics.DrawPath(border, outline);
 
@@ -246,8 +246,8 @@ namespace TerminalDictationOverlay
                 using (Pen spinner = new Pen(accent, 1.5f))
                 {
                     spinner.StartCap = spinner.EndCap = LineCap.Round;
-                    graphics.DrawEllipse(track, 20, 23, 18, 18);
-                    graphics.DrawArc(spinner, 20, 23, 18, 18, (float)(seconds * 160 % 360), 100);
+                    graphics.DrawEllipse(track, 20, 19, 18, 18);
+                    graphics.DrawArc(spinner, 20, 19, 18, 18, (float)(seconds * 160 % 360), 100);
                 }
             }
             else
@@ -259,15 +259,12 @@ namespace TerminalDictationOverlay
                     for (int i = 0; i < 5; i++)
                     {
                         float height = 4 + (float)((Math.Sin(seconds * 2.4 + i * 0.9) + 1) * 6);
-                        graphics.DrawLine(bar, 19 + i * 5, 32 - height / 2, 19 + i * 5, 32 + height / 2);
+                        graphics.DrawLine(bar, 19 + i * 5, 28 - height / 2, 19 + i * 5, 28 + height / 2);
                     }
                 }
             }
-            DrawText(graphics, "DICTATION", 56, 9, 9, Color.FromArgb(139, 146, 155), FontStyle.Regular);
-            DrawText(graphics, preparing ? "PREPARING" : "ACTIVE", 56, 22, 13, accent, FontStyle.Regular);
-            DrawText(graphics, "SPEAK AFTER START TONE", 56, 43, 8, Color.FromArgb(139, 146, 155), FontStyle.Regular);
             if (!preparing)
-                DrawText(graphics, lastTime, 220, 24, 13, accent, FontStyle.Regular, "Consolas");
+                DrawText(graphics, lastTime, 82, 20, 13, accent, FontStyle.Regular, "Consolas");
         }
 
         private static void DrawText(Graphics graphics, string text, float x, float y, float size, Color color, FontStyle style, string family = "Segoe UI")

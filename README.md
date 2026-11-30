@@ -107,16 +107,16 @@ On Windows, starting dictation through this extension also shows a compact,
 monochrome status strip at the bottom center of the foreground window's monitor,
 above the taskbar. It slides/fades up without taking keyboard focus and shows:
 
-- **PREPARING** with a thin monochrome spinner while the start command is pending.
+- A thin monochrome spinner while the start command is pending.
   The timer is hidden during preparation and appears counting from `00:00` when
-  the overlay switches to **ACTIVE**.
-- **ACTIVE** with a restrained decorative animation and monospaced timer
+  the overlay switches to its active animation.
+- A restrained decorative animation and monospaced timer
   after the start command returns. **Speak after VS Code's start tone**: the
   helper cannot observe model-preparation context keys, and this animation is
   not a live microphone meter or proof that capture is ready.
 
 The compact overlay is display-only, with a near-black background, fine border,
-uppercase labels, and no clickable buttons. Use the terminal toolbar or the
+and only the animation and timer—no labels or clickable buttons. Use the terminal toolbar or the
 documented Ctrl+Alt+D shortcut to start/stop. To hide just the overlay, run
 **Voice: Hide Dictation Overlay (Keep Recording)** from the Command Palette.
 
