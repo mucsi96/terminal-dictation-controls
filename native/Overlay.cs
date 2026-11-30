@@ -72,9 +72,6 @@ namespace TerminalDictationOverlay
 
         private readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
         private readonly Stopwatch clock = Stopwatch.StartNew();
-        private readonly OverlayButton stop = new OverlayButton(true);
-        private readonly OverlayButton dismiss = new OverlayButton(false);
-        private readonly ToolTip tips = new ToolTip();
         private float scale = 1;
         private double animationStart;
         private double? sessionStart;
@@ -85,7 +82,7 @@ namespace TerminalDictationOverlay
         private int anchorX;
         private int anchorY;
         private string lastTime = "00:00";
-        private readonly Color accent = Color.FromArgb(83, 221, 188);
+        private readonly Color accent = Color.FromArgb(228, 232, 236);
 
         internal OverlayWindow()
         {
@@ -96,13 +93,9 @@ namespace TerminalDictationOverlay
             TopMost = true;
             AutoScaleMode = AutoScaleMode.None;
             StartPosition = FormStartPosition.Manual;
-            BackColor = Color.FromArgb(23, 27, 34);
+            BackColor = Color.FromArgb(12, 14, 17);
             DoubleBuffered = true;
             SetStyle(ControlStyles.ResizeRedraw, true);
-            MakeButton(stop, "Stop dictation and insert text (Enter)");
-            MakeButton(dismiss, "Hide overlay; keep recording (Esc)");
-            stop.Click += delegate { Emit("STOP"); Animate(false); };
-            dismiss.Click += delegate { Emit("DISMISS"); Animate(false); };
             timer.Interval = 16;
             timer.Tick += delegate { TickAnimation(); };
         }
@@ -135,16 +128,6 @@ namespace TerminalDictationOverlay
             Console.Out.Flush();
         }
 
-        private void MakeButton(Button button, string name)
-        {
-            button.BackColor = BackColor;
-            button.TabStop = false;
-            button.Cursor = Cursors.Hand;
-            button.AccessibleName = name;
-            tips.SetToolTip(button, name);
-            Controls.Add(button);
-        }
-
         internal void Command(string command)
         {
             switch (command)
@@ -153,7 +136,6 @@ namespace TerminalDictationOverlay
                     preparing = true;
                     sessionStart = null;
                     lastTime = "00:00";
-                    stop.Enabled = false; // Native session may not exist yet.
                     PlaceOnForegroundMonitor();
                     Animate(true);
                     Emit("STATE START");
@@ -162,7 +144,6 @@ namespace TerminalDictationOverlay
                     if (!sessionStart.HasValue)
                         sessionStart = clock.Elapsed.TotalSeconds;
                     preparing = false;
-                    stop.Enabled = true;
                     // ACTIVE can be the first message after helper compilation.
                     if (!Visible && targetVisibility == 0)
                     {
@@ -185,12 +166,10 @@ namespace TerminalDictationOverlay
             uint dpi = GetDpiForWindow(foreground);
             scale = (dpi == 0 ? 96 : dpi) / 96f;
             Rectangle area = Screen.FromHandle(foreground).WorkingArea;
-            Size = new Size(Px(400), Px(92));
+            Size = new Size(Px(280), Px(64));
             anchorX = area.Left + (area.Width - Width) / 2;
             anchorY = area.Bottom - Height - Px(24);
-            stop.Bounds = new Rectangle(Px(292), Px(26), Px(40), Px(40));
-            dismiss.Bounds = new Rectangle(Px(340), Px(26), Px(40), Px(40));
-            using (GraphicsPath outline = Rounded(new RectangleF(0, 0, Width, Height), Px(22)))
+            using (GraphicsPath outline = Rounded(new RectangleF(0, 0, Width, Height), Px(10)))
             {
                 Region old = Region;
                 Region = new Region(outline);
@@ -256,46 +235,44 @@ namespace TerminalDictationOverlay
             graphics.ScaleTransform(scale, scale);
             graphics.SmoothingMode = SmoothingMode.AntiAlias;
             graphics.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
-            using (GraphicsPath outline = Rounded(new RectangleF(0.5f, 0.5f, 399, 91), 22))
-            using (Pen border = new Pen(Color.FromArgb(58, 68, 82)))
+            using (GraphicsPath outline = Rounded(new RectangleF(0.5f, 0.5f, 279, 63), 10))
+            using (Pen border = new Pen(Color.FromArgb(55, 59, 65)))
                 graphics.DrawPath(border, outline);
-            using (SolidBrush halo = new SolidBrush(Color.FromArgb(29, 54, 53)))
-                graphics.FillEllipse(halo, 18, 22, 48, 48);
 
             double seconds = AnimationEnabled ? clock.Elapsed.TotalSeconds : 0;
             if (preparing)
             {
-                using (Pen track = new Pen(Color.FromArgb(55, 91, 85), 3))
-                using (Pen spinner = new Pen(accent, 3))
+                using (Pen track = new Pen(Color.FromArgb(50, 54, 59), 1.5f))
+                using (Pen spinner = new Pen(accent, 1.5f))
                 {
                     spinner.StartCap = spinner.EndCap = LineCap.Round;
-                    graphics.DrawEllipse(track, 31, 35, 22, 22);
-                    graphics.DrawArc(spinner, 31, 35, 22, 22, (float)(seconds * 220 % 360), 100);
+                    graphics.DrawEllipse(track, 20, 23, 18, 18);
+                    graphics.DrawArc(spinner, 20, 23, 18, 18, (float)(seconds * 160 % 360), 100);
                 }
             }
             else
             {
                 // Decorative session animation, deliberately not an audio meter.
-                using (Pen bar = new Pen(accent, 3))
+                using (Pen bar = new Pen(accent, 2))
                 {
                     bar.StartCap = bar.EndCap = LineCap.Round;
                     for (int i = 0; i < 5; i++)
                     {
-                        float height = 5 + (float)((Math.Sin(seconds * 3.4 + i * 0.9) + 1) * 7);
-                        graphics.DrawLine(bar, 30 + i * 6, 46 - height / 2, 30 + i * 6, 46 + height / 2);
+                        float height = 4 + (float)((Math.Sin(seconds * 2.4 + i * 0.9) + 1) * 6);
+                        graphics.DrawLine(bar, 19 + i * 5, 32 - height / 2, 19 + i * 5, 32 + height / 2);
                     }
                 }
             }
-            DrawText(graphics, "TERMINAL DICTATION", 80, 13, 10, Color.FromArgb(147, 161, 179), FontStyle.Bold);
-            DrawText(graphics, preparing ? "Getting ready\u2026" : "Dictation active", 80, 31, 17, Color.FromArgb(238, 244, 249), FontStyle.Bold);
-            DrawText(graphics, "Speak after the start tone", 80, 57, 11, Color.FromArgb(162, 175, 191), FontStyle.Regular);
+            DrawText(graphics, "DICTATION", 56, 9, 9, Color.FromArgb(139, 146, 155), FontStyle.Regular);
+            DrawText(graphics, preparing ? "PREPARING" : "ACTIVE", 56, 22, 13, accent, FontStyle.Regular);
+            DrawText(graphics, "SPEAK AFTER START TONE", 56, 43, 8, Color.FromArgb(139, 146, 155), FontStyle.Regular);
             if (!preparing)
-                DrawText(graphics, lastTime, 253, 15, 10, accent, FontStyle.Regular);
+                DrawText(graphics, lastTime, 220, 24, 13, accent, FontStyle.Regular, "Consolas");
         }
 
-        private static void DrawText(Graphics graphics, string text, float x, float y, float size, Color color, FontStyle style)
+        private static void DrawText(Graphics graphics, string text, float x, float y, float size, Color color, FontStyle style, string family = "Segoe UI")
         {
-            using (Font font = new Font("Segoe UI", size, style, GraphicsUnit.Pixel))
+            using (Font font = new Font(family, size, style, GraphicsUnit.Pixel))
             using (SolidBrush brush = new SolidBrush(color))
                 graphics.DrawString(text, font, brush, x, y);
         }
@@ -305,110 +282,9 @@ namespace TerminalDictationOverlay
             if (disposing)
             {
                 timer.Dispose();
-                tips.Dispose();
             }
             base.Dispose(disposing);
         }
     }
 
-    // Owner-drawn controls avoid font-dependent glyph alignment and native
-    // square button chrome. Keep Button's click and accessibility behavior.
-    internal sealed class OverlayButton : Button
-    {
-        private readonly bool stopIcon;
-        private bool hovered;
-        private bool pressed;
-
-        internal OverlayButton(bool stopIcon)
-        {
-            this.stopIcon = stopIcon;
-            FlatStyle = FlatStyle.Flat;
-            FlatAppearance.BorderSize = 0;
-            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
-                ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
-        }
-
-        protected override void OnMouseEnter(EventArgs e)
-        {
-            hovered = true;
-            Invalidate();
-            base.OnMouseEnter(e);
-        }
-
-        protected override void OnMouseLeave(EventArgs e)
-        {
-            hovered = false;
-            Invalidate();
-            base.OnMouseLeave(e);
-        }
-
-        protected override void OnMouseDown(MouseEventArgs e)
-        {
-            pressed = e.Button == MouseButtons.Left;
-            Invalidate();
-            base.OnMouseDown(e);
-        }
-
-        protected override void OnMouseUp(MouseEventArgs e)
-        {
-            pressed = false;
-            Invalidate();
-            base.OnMouseUp(e);
-        }
-
-        protected override void OnMouseCaptureChanged(EventArgs e)
-        {
-            pressed = false;
-            Invalidate();
-            base.OnMouseCaptureChanged(e);
-        }
-
-        protected override void OnEnabledChanged(EventArgs e)
-        {
-            Invalidate();
-            base.OnEnabledChanged(e);
-        }
-
-        protected override void OnPaint(PaintEventArgs e)
-        {
-            Graphics g = e.Graphics;
-            g.ScaleTransform(Width / 40f, Height / 40f);
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            bool highlight = Enabled && hovered;
-            Color fill = stopIcon && Enabled ? Color.FromArgb(49, 33, 41) : Color.FromArgb(31, 37, 46);
-            if (highlight) fill = stopIcon ? Color.FromArgb(74, 42, 53) : Color.FromArgb(46, 55, 68);
-            if (pressed && Enabled) fill = Color.FromArgb(57, 63, 76);
-            using (GraphicsPath shape = new GraphicsPath())
-            {
-                shape.AddArc(0.5f, 0.5f, 20, 20, 180, 90);
-                shape.AddArc(19.5f, 0.5f, 20, 20, 270, 90);
-                shape.AddArc(19.5f, 19.5f, 20, 20, 0, 90);
-                shape.AddArc(0.5f, 19.5f, 20, 20, 90, 90);
-                shape.CloseFigure();
-                using (SolidBrush background = new SolidBrush(fill))
-                using (Pen border = new Pen(stopIcon && Enabled
-                    ? Color.FromArgb(90, 49, 62) : Color.FromArgb(54, 63, 77)))
-                {
-                    g.FillPath(background, shape);
-                    g.DrawPath(border, shape);
-                }
-            }
-            Color foreground = !Enabled ? Color.FromArgb(91, 99, 112)
-                : stopIcon ? Color.FromArgb(255, 112, 132) : Color.FromArgb(184, 196, 211);
-            if (stopIcon)
-            {
-                using (SolidBrush icon = new SolidBrush(foreground))
-                    g.FillRectangle(icon, 14, 14, 12, 12);
-            }
-            else
-            {
-                using (Pen icon = new Pen(foreground, 1.8f))
-                {
-                    icon.StartCap = icon.EndCap = LineCap.Round;
-                    g.DrawLine(icon, 15, 15, 25, 25);
-                    g.DrawLine(icon, 25, 15, 15, 25);
-                }
-            }
-        }
-    }
 }

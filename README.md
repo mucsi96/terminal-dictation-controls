@@ -104,44 +104,43 @@ selected audio output device.
 ## Windows desktop overlay
 
 On Windows, starting dictation through this extension also shows a compact,
-dark floating pill at the bottom center of the foreground window's monitor,
+monochrome status strip at the bottom center of the foreground window's monitor,
 above the taskbar. It slides/fades up without taking keyboard focus and shows:
 
-- **Getting ready…** with a teal spinner while the start command is pending.
+- **PREPARING** with a thin monochrome spinner while the start command is pending.
   The timer is hidden during preparation and appears counting from `00:00` when
-  the overlay switches to **Dictation active**.
-- **Dictation active** with a gentle decorative animation and session timer
+  the overlay switches to **ACTIVE**.
+- **ACTIVE** with a restrained decorative animation and monospaced timer
   after the start command returns. **Speak after VS Code's start tone**: the
   helper cannot observe model-preparation context keys, and this animation is
   not a live microphone meter or proof that capture is ready.
-- A **red stop button** that runs the extension's stop command and slides the
-  pill down. It becomes available after startup completes.
-- A **× button** that hides the overlay without stopping dictation.
 
-While the overlay is visible and the terminal has focus, these shortcuts are
-provided automatically:
+The compact overlay is display-only, with a near-black background, fine border,
+uppercase labels, and no clickable buttons. Use the terminal toolbar or the
+documented Ctrl+Alt+D shortcut to start/stop. To hide just the overlay, run
+**Voice: Hide Dictation Overlay (Keep Recording)** from the Command Palette.
 
-| Key | Action |
-| --- | --- |
-| **Enter** | Stop dictation and insert the transcript (after startup completes) |
-| **Escape** | Hide only the overlay; keep dictation running |
+While the overlay is visible, startup has completed, and the terminal has focus,
+**Enter** stops dictation and inserts the transcript. VS Code consumes that key
+via its built-in `runCommands` handler; the extension does not forward a newline
+to the terminal. **Escape is not overridden** and retains VS Code's native behavior.
 
 Enter does **not** submit an OpenCode prompt. Wait for the final transcript to
 appear, then press Enter again to submit it. VS Code's stop command returns before
 final transcription completes, so the extension does not inject a second Enter.
-Once the overlay is hidden, these bindings no longer apply and normal terminal
+Once the overlay is hidden, this binding no longer applies and normal terminal
 key behavior resumes. Enter remains unchanged during startup. Keep
-`terminal.integrated.sendKeybindingsToShell` set to `false`. These bindings use
+`terminal.integrated.sendKeybindingsToShell` set to `false`. This binding uses
 VS Code's built-in `runCommands`, which normally bypasses the shell; if you have
 explicitly excluded `runCommands` from `commandsToSkipShell`, remove that exclusion.
-You can change or remove the bindings in **Keyboard Shortcuts**.
+You can change or remove the binding in **Keyboard Shortcuts**.
 
 The toolbar, documented Ctrl+Alt+D shortcut, and extension Command Palette
 actions drive the overlay. Stopping through them dismisses it immediately,
 while VS Code may still be finalizing text. Closing/switching the owning terminal
 also dismisses it. This first version cannot reliably detect native start/stop
 actions, silence-triggered stops, or engine errors handled internally by VS Code;
-use **×** to dismiss a stale overlay. The toolbar remains the native session
+use the **Hide Dictation Overlay** command to dismiss a stale overlay. The toolbar remains the native session
 indicator. The overlay follows Windows' client-area animation preference.
 
 To disable it, set **Terminal Dictation Controls: Overlay Enabled** to off:
@@ -218,8 +217,9 @@ Manual checks before release:
 6. Check cold and warm starts: loading should precede red stop; speak immediately
    after red stop appears and confirm the first words are retained. Check cleanup
    after final transcription, and repeat with the legacy Speech provider.
-7. On Windows, check overlay slide-in/out, startup/active states, stop and dismiss
-   buttons, focus staying in the terminal, mixed-DPI monitors, and reduced motion.
+7. On Windows, check overlay slide-in/out, startup/active states, Enter stopping
+   without submitting terminal input, focus staying in the terminal, mixed-DPI
+   monitors, and reduced motion. Check dismissing through the Command Palette.
    Check stop/dismiss during startup, terminal closure/switching, disabling the
    setting, and reloading the extension host without leaving an orphan window.
 

@@ -11,7 +11,6 @@ function activate(context) {
     const overlay = new WindowsOverlay({
         directory: context.extensionPath,
         enabled: () => vscode.workspace.getConfiguration('terminalDictationControls').get('overlay.enabled', true),
-        onStop: () => vscode.commands.executeCommand('terminalDictationControls.stop'),
         onVisibilityChanged: visible => vscode.commands.executeCommand('setContext', 'terminalDictationControlsOverlayVisible', visible),
         log: message => {
             if (!output) {

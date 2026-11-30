@@ -54,12 +54,6 @@
         "command": "runCommands",
         "args": { "commands": ["terminalDictationControls.stop"] },
         "when": "terminalFocus && terminalDictationControlsOverlayVisible && terminalDictationInProgress && !terminalDictationControlsStarting"
-      },
-      {
-        "key": "escape",
-        "command": "runCommands",
-        "args": { "commands": ["terminalDictationControls.dismissOverlay"] },
-        "when": "terminalFocus && terminalDictationControlsOverlayVisible"
       }
     ],
     "configuration": {

@@ -171,7 +171,7 @@ test('both terminal surfaces have mutually exclusive native-state controls', () 
     assert.ok(fs.existsSync(path.join(__dirname, '..', stop.icon.light)));
 });
 
-test('Escape only hides the overlay without stopping dictation or changing startup state', async () => {
+test('dismiss command only hides the overlay without stopping dictation or changing startup state', async () => {
     let finish;
     let entered;
     const nativeStarted = new Promise(resolve => { entered = resolve; });
@@ -199,11 +199,10 @@ test('overlay visibility is exposed to VS Code keybinding contexts', async () =>
     assert.equal(extension.states.terminalDictationControlsOverlayVisible, false);
 });
 
-test('Enter and Escape override terminal keys only for a visible overlay with terminal focus', () => {
+test('only Enter is intercepted, only for visible active dictation with terminal focus', () => {
     const bindings = manifest.contributes.keybindings;
     assert.deepEqual(bindings.map(binding => [binding.key, binding.command, binding.args.commands]), [
-        ['enter', 'runCommands', ['terminalDictationControls.stop']],
-        ['escape', 'runCommands', ['terminalDictationControls.dismissOverlay']]
+        ['enter', 'runCommands', ['terminalDictationControls.stop']]
     ]);
     for (const focus of [false, true]) {
         for (const visible of [false, true]) {
@@ -216,7 +215,6 @@ test('Enter and Escape override terminal keys only for a visible overlay with te
                         terminalDictationControlsStarting: starting
                     };
                     assert.equal(vm.runInNewContext(bindings[0].when, state), focus && visible && active && !starting);
-                    assert.equal(vm.runInNewContext(bindings[1].when, state), focus && visible);
                 }
             }
         }

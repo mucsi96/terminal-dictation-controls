@@ -11,11 +11,9 @@ function harness(platform = 'win32') {
     const logs = [];
     const visibility = [];
     let enabled = true;
-    let stops = 0;
     const overlay = new WindowsOverlay({
         directory: '/extension', platform,
         enabled: () => enabled,
-        onStop: () => { stops++; },
         onVisibilityChanged: visible => { visibility.push(visible); },
         log: message => logs.push(message),
         launch(executable, args, options) {
@@ -33,7 +31,7 @@ function harness(platform = 'win32') {
             return child;
         }
     });
-    return { overlay, children, logs, visibility, disable() { enabled = false; }, get stops() { return stops; } };
+    return { overlay, children, logs, visibility, disable() { enabled = false; } };
 }
 
 test('non-Windows and disabled configurations never launch a helper', () => {
@@ -64,20 +62,17 @@ test('prewarmed helper receives only latest state and never flashes a stopped se
     child.emit('close', 0);
 });
 
-test('stop button forwards once and dismiss during startup prevents resurrection', async () => {
+test('dismiss during startup prevents resurrection until the next start', () => {
     const h = harness();
     h.overlay.show('START');
     const child = h.children[0];
     child.stdout.write('READY\n');
-    child.stdout.write('DISMISS\n');
+    h.overlay.show('HIDE');
     h.overlay.show('ACTIVE');
-    assert.equal(child.messages, 'START\n');
+    assert.equal(child.messages, 'START\nHIDE\n');
     h.overlay.show('START');
     h.overlay.show('ACTIVE');
-    child.stdout.write('STOP\nSTOP\n');
-    await Promise.resolve();
-    assert.equal(h.stops, 1);
-    assert.ok(child.messages.endsWith('HIDE\n'));
+    assert.ok(child.messages.endsWith('START\nACTIVE\n'));
     h.overlay.dispose();
     child.emit('close', 0);
 });
@@ -105,9 +100,8 @@ test('disabling closes helper and ignores events from that retired process', asy
     child.stdout.write('STATE START\n');
     h.disable();
     h.overlay.configure();
-    child.stdout.write('STOP\n');
+    child.stdout.write('STATE ACTIVE\n');
     await Promise.resolve();
-    assert.equal(h.stops, 0);
     assert.deepEqual(h.visibility, [true, false]);
     assert.ok(child.messages.endsWith('CLOSE\n'));
     child.emit('close', 0);
@@ -122,7 +116,7 @@ test('shortcut visibility waits for native display and clears on dismiss, hide, 
     assert.deepEqual(h.visibility, []);
     child.stdout.write('STATE START\nSTATE ACTIVE\n');
     assert.deepEqual(h.visibility, [true]);
-    child.stdout.write('DISMISS\n');
+    h.overlay.show('HIDE');
     assert.deepEqual(h.visibility, [true, false]);
     child.stdout.write('STATE ACTIVE\n');
     assert.deepEqual(h.visibility, [true, false]);

@@ -6,10 +6,9 @@ const { createInterface } = require('node:readline');
 
 // The companion only renders UI. The line protocol carries no audio or text.
 class WindowsOverlay {
-    constructor({ directory, enabled, onStop, onVisibilityChanged = () => {}, log, platform = process.platform, launch = spawn }) {
+    constructor({ directory, enabled, onVisibilityChanged = () => {}, log, platform = process.platform, launch = spawn }) {
         this.directory = directory;
         this.enabled = enabled;
-        this.onStop = onStop;
         this.onVisibilityChanged = onVisibilityChanged;
         this.visible = false;
         this.log = log;
@@ -75,12 +74,6 @@ class WindowsOverlay {
                     clearTimeout(timer);
                     this.ready = true;
                     this.send(this.state);
-                } else if (line === 'STOP' && this.state !== 'HIDE') {
-                    this.show('HIDE');
-                    Promise.resolve().then(this.onStop).catch(error => this.log(String(error)));
-                } else if (line === 'DISMISS') {
-                    this.state = 'HIDE';
-                    this.setVisible(false);
                 } else if ((line === 'STATE START' || line === 'STATE ACTIVE') && this.state !== 'HIDE') {
                     this.setVisible(true);
                 }
