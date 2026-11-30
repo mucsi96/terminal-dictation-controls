@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Fix the stuck pending icon on VS Code 1.148, whose chat recording context no
+  longer reports terminal recording. Track native start-command completion and
+  model preparation instead; use extension commands for startup-aware shortcuts.
+- Document VS Code's recording sounds and native shortcut/finalization limits.
+
 ## 0.1.3
 
 - Show a pending indicator while built-in dictation prepares or finishes, and

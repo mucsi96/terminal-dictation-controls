@@ -11,13 +11,20 @@ function loadExtension(executeCommand = async () => {}) {
     const commands = new Map();
     const errors = [];
     const disposed = [];
+    const states = {};
     const vscode = {
         commands: {
             registerCommand(id, callback) {
                 commands.set(id, callback);
                 return { dispose() { disposed.push(id); } };
             },
-            executeCommand
+            async executeCommand(id, ...args) {
+                if (id === 'setContext') {
+                    states[args[0]] = args[1];
+                    return;
+                }
+                return executeCommand(id, ...args);
+            }
         },
         window: { async showErrorMessage(message) { errors.push(message); } }
     };
@@ -29,7 +36,7 @@ function loadExtension(executeCommand = async () => {}) {
     vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../extension.js'), 'utf8'), sandbox);
     const context = { subscriptions: [] };
     sandbox.module.exports.activate(context);
-    return { commands, errors, disposed, context };
+    return { commands, errors, disposed, context, states };
 }
 
 test('toolbar commands forward to native dictation and are disposed with the extension', async () => {
@@ -52,6 +59,25 @@ test('native command failures reach the user without leaving a custom recording 
         'Terminal dictation: Microphone unavailable',
         'Terminal dictation: Microphone unavailable'
     ]);
+    assert.equal(extension.states.terminalDictationControlsStarting, false);
+});
+
+test('startup stays pending until native acquisition completes and duplicate starts are ignored', async () => {
+    let finish;
+    let calls = 0;
+    const extension = loadExtension(() => {
+        calls++;
+        return new Promise(resolve => { finish = resolve; });
+    });
+    const start = extension.commands.get('terminalDictationControls.start');
+    const pending = start();
+    await Promise.resolve();
+    assert.equal(extension.states.terminalDictationControlsStarting, true);
+    await start();
+    assert.equal(calls, 1);
+    finish();
+    await pending;
+    assert.equal(extension.states.terminalDictationControlsStarting, false);
 });
 
 test('both terminal surfaces have mutually exclusive native-state controls', () => {
@@ -66,20 +92,22 @@ test('both terminal surfaces have mutually exclusive native-state controls', () 
         // another surface is dictating. Exactly one terminal control must show.
         for (const active of [false, true]) {
             for (const configured of [false, true]) {
-                for (const recording of [false, true]) {
+                for (const starting of [false, true]) {
                     for (const preparing of [false, true]) {
                         const state = {
                             terminalDictationInProgress: active,
                             chatSpeechToTextConfigured: configured,
-                            chatSpeechToTextRecording: recording,
+                            // Since VS Code 1.148 this stays false for terminals.
+                            chatSpeechToTextRecording: false,
+                            terminalDictationControlsStarting: starting,
                             chatSpeechToTextPreparing: preparing
                         };
                         const visible = entries.filter(entry => {
                             assert.ok(entry.when.startsWith(`${prefix} && `));
                             return vm.runInNewContext(entry.when.slice(prefix.length + 4), state);
                         }).map(entry => entry.command);
-                        const expected = !active ? 'start'
-                            : configured && (!recording || preparing) ? 'pending' : 'stop';
+                        const expected = starting ? 'pending' : !active ? 'start'
+                            : configured && preparing ? 'pending' : 'stop';
                         assert.deepEqual(visible, [`terminalDictationControls.${expected}`], JSON.stringify(state));
                     }
                 }

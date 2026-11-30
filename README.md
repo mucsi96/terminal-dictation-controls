@@ -12,8 +12,8 @@ hidden by the terminal's alternate screen.
 | State | Toolbar control | Click to |
 | --- | --- | --- |
 | Inactive | Microphone | Start terminal dictation |
-| Preparing / finishing | Loading indicator | Wait; click to request stop |
-| Recording, model ready | Red stop square | Stop and insert the transcript |
+| Starting / preparing | Loading indicator | Wait; click to request stop once a session exists |
+| Session started | Red stop square | Stop and insert the transcript |
 
 ## Requirements
 
@@ -38,8 +38,10 @@ using **Extensions → … → Install from VSIX…**.
 3. Start speaking when the toolbar changes to a **red stop square**.
 4. Click stop to insert the transcript. Review it before pressing Enter.
 
-Existing native dictation shortcuts and Command Palette actions update the
-indicator too. The status bar can stay hidden. In Remote - SSH, WSL, and Dev
+Use this extension's start action for startup tracking. Native dictation actions
+still update session/model-preparation indicators, but bypass startup tracking;
+wait for VS Code's recording-started sound before speaking in that case.
+The status bar can stay hidden. In Remote - SSH, WSL, and Dev
 Container windows, the extension runs on the **local desktop UI host**.
 
 ## Optional keyboard shortcut
@@ -51,12 +53,12 @@ merge these entries into **Preferences: Open Keyboard Shortcuts (JSON)**:
 [
   {
     "key": "ctrl+alt+d",
-    "command": "workbench.action.terminal.startVoice",
-    "when": "terminalFocus && !terminalDictationInProgress"
+    "command": "terminalDictationControls.start",
+    "when": "terminalFocus && !terminalDictationInProgress && !terminalDictationControlsStarting"
   },
   {
     "key": "ctrl+alt+d",
-    "command": "workbench.action.terminal.stopVoice",
+    "command": "terminalDictationControls.stop",
     "when": "terminalDictationInProgress"
   }
 ]
@@ -68,8 +70,8 @@ entries into **User Settings (JSON)**, preserving existing entries:
 ```json
 {
   "terminal.integrated.commandsToSkipShell": [
-    "workbench.action.terminal.startVoice",
-    "workbench.action.terminal.stopVoice"
+    "terminalDictationControls.start",
+    "terminalDictationControls.stop"
   ]
 }
 ```
@@ -79,12 +81,17 @@ You can choose another key combination without changing the toolbar behavior.
 
 ## State, privacy, and limitations
 
-- Buttons use VS Code's native terminal-session, recording, and model-preparation
-  context keys. There is no timer or separate recording flag to get out of sync.
-- Built-in dictation shows a loading indicator during microphone/backend startup,
-  model preparation, and final transcription. The red stop button appears only
-  when VS Code reports recording and model preparation has finished. It is not
-  an audio-level meter or proof that the selected microphone hears you.
+- Buttons use VS Code's native terminal-session and model-preparation keys,
+  plus a temporary flag while this extension's start command is awaiting native
+  startup. No fixed delay is used. The chat-only recording key is not used.
+- For built-in dictation started through this extension, the red stop button
+  appears after startup completes and model preparation finishes. These are the
+  conditions behind VS Code's recording-started accessibility sound; the extension
+  does not play or listen for sounds. This is not an audio-level meter.
+- VS Code's stop command returns before final transcription finishes. The red
+  stop button can remain until the terminal session ends, after the stopped sound.
+  Exact alignment for native shortcuts and finalization needs a terminal-specific
+  readiness/state API from VS Code.
 - The legacy Speech extension uses its native session-started signal; its
   preparation details are not exposed by these built-in-engine context keys.
 - This extension makes no network requests, captures no audio, and sends no
@@ -123,8 +130,8 @@ Manual checks before release:
 4. Test in a Remote - SSH window with local microphone access.
 5. Check automatic stop, microphone failure, and terminal closure.
 6. Check cold and warm starts: loading should precede red stop; speak immediately
-   after red stop appears and confirm the first words are retained. Check loading
-   during final transcription, and repeat with the legacy Speech provider.
+   after red stop appears and confirm the first words are retained. Check cleanup
+   after final transcription, and repeat with the legacy Speech provider.
 
 Publishing setup is documented in [PUBLISHING.md](PUBLISHING.md).
 
