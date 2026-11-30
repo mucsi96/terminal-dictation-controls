@@ -2,6 +2,10 @@
 
 ## 0.2.0 (unreleased)
 
+- Add terminal-scoped Enter to stop/insert and Escape to dismiss while the
+  overlay is visible. Enter does not automatically submit terminal input.
+- Use matching rounded overlay buttons with centered, DPI-scaled drawn icons.
+
 - Add an optional Windows native overlay for extension-driven dictation, with
   slide/fade transitions, startup spinner, decorative session animation, timer,
   stop and dismiss buttons, and non-activating window behavior.

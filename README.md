@@ -46,7 +46,7 @@ Container windows, the extension runs on the **local desktop UI host**.
 
 ## Optional keyboard shortcut
 
-No keys are assigned automatically. To use **Ctrl+Alt+D** for start/stop,
+Ctrl+Alt+D is not assigned automatically. To use it for start/stop,
 merge these entries into **Preferences: Open Keyboard Shortcuts (JSON)**:
 
 ```json
@@ -117,6 +117,24 @@ above the taskbar. It slides/fades up without taking keyboard focus and shows:
 - A **red stop button** that runs the extension's stop command and slides the
   pill down. It becomes available after startup completes.
 - A **× button** that hides the overlay without stopping dictation.
+
+While the overlay is visible and the terminal has focus, these shortcuts are
+provided automatically:
+
+| Key | Action |
+| --- | --- |
+| **Enter** | Stop dictation and insert the transcript (after startup completes) |
+| **Escape** | Hide only the overlay; keep dictation running |
+
+Enter does **not** submit an OpenCode prompt. Wait for the final transcript to
+appear, then press Enter again to submit it. VS Code's stop command returns before
+final transcription completes, so the extension does not inject a second Enter.
+Once the overlay is hidden, these bindings no longer apply and normal terminal
+key behavior resumes. Enter remains unchanged during startup. Keep
+`terminal.integrated.sendKeybindingsToShell` set to `false`. These bindings use
+VS Code's built-in `runCommands`, which normally bypasses the shell; if you have
+explicitly excluded `runCommands` from `commandsToSkipShell`, remove that exclusion.
+You can change or remove the bindings in **Keyboard Shortcuts**.
 
 The toolbar, documented Ctrl+Alt+D shortcut, and extension Command Palette
 actions drive the overlay. Stopping through them dismisses it immediately,

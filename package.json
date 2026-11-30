@@ -48,6 +48,20 @@
     "virtualWorkspaces": true
   },
   "contributes": {
+    "keybindings": [
+      {
+        "key": "enter",
+        "command": "runCommands",
+        "args": { "commands": ["terminalDictationControls.stop"] },
+        "when": "terminalFocus && terminalDictationControlsOverlayVisible && terminalDictationInProgress && !terminalDictationControlsStarting"
+      },
+      {
+        "key": "escape",
+        "command": "runCommands",
+        "args": { "commands": ["terminalDictationControls.dismissOverlay"] },
+        "when": "terminalFocus && terminalDictationControlsOverlayVisible"
+      }
+    ],
     "configuration": {
       "title": "Terminal Dictation Controls",
       "properties": {
@@ -60,6 +74,12 @@
       }
     },
     "commands": [
+      {
+        "command": "terminalDictationControls.dismissOverlay",
+        "title": "Hide Dictation Overlay (Keep Recording)",
+        "category": "Voice",
+        "enablement": "terminalDictationControlsOverlayVisible"
+      },
       {
         "command": "terminalDictationControls.start",
         "title": "Start Terminal Dictation",
@@ -121,6 +141,10 @@
         }
       ],
       "commandPalette": [
+        {
+          "command": "terminalDictationControls.dismissOverlay",
+          "when": "terminalDictationControlsOverlayVisible"
+        },
         {
           "command": "terminalDictationControls.pending",
           "when": "false"

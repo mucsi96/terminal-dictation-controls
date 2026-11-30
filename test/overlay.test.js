@@ -9,12 +9,14 @@ const { WindowsOverlay } = require('../overlay');
 function harness(platform = 'win32') {
     const children = [];
     const logs = [];
+    const visibility = [];
     let enabled = true;
     let stops = 0;
     const overlay = new WindowsOverlay({
         directory: '/extension', platform,
         enabled: () => enabled,
         onStop: () => { stops++; },
+        onVisibilityChanged: visible => { visibility.push(visible); },
         log: message => logs.push(message),
         launch(executable, args, options) {
             const child = new EventEmitter();
@@ -31,7 +33,7 @@ function harness(platform = 'win32') {
             return child;
         }
     });
-    return { overlay, children, logs, disable() { enabled = false; }, get stops() { return stops; } };
+    return { overlay, children, logs, visibility, disable() { enabled = false; }, get stops() { return stops; } };
 }
 
 test('non-Windows and disabled configurations never launch a helper', () => {
@@ -100,12 +102,37 @@ test('disabling closes helper and ignores events from that retired process', asy
     h.overlay.show('START');
     const child = h.children[0];
     child.stdout.write('READY\n');
+    child.stdout.write('STATE START\n');
     h.disable();
     h.overlay.configure();
     child.stdout.write('STOP\n');
     await Promise.resolve();
     assert.equal(h.stops, 0);
+    assert.deepEqual(h.visibility, [true, false]);
     assert.ok(child.messages.endsWith('CLOSE\n'));
     child.emit('close', 0);
+    h.overlay.dispose();
+});
+
+test('shortcut visibility waits for native display and clears on dismiss, hide, or crash', () => {
+    const h = harness();
+    h.overlay.show('START');
+    const child = h.children[0];
+    child.stdout.write('READY\n');
+    assert.deepEqual(h.visibility, []);
+    child.stdout.write('STATE START\nSTATE ACTIVE\n');
+    assert.deepEqual(h.visibility, [true]);
+    child.stdout.write('DISMISS\n');
+    assert.deepEqual(h.visibility, [true, false]);
+    child.stdout.write('STATE ACTIVE\n');
+    assert.deepEqual(h.visibility, [true, false]);
+    h.overlay.show('START');
+    child.stdout.write('STATE START\n');
+    h.overlay.show('HIDE');
+    assert.deepEqual(h.visibility, [true, false, true, false]);
+    h.overlay.show('START');
+    child.stdout.write('STATE START\n');
+    child.emit('close', 1);
+    assert.deepEqual(h.visibility, [true, false, true, false, true, false]);
     h.overlay.dispose();
 });

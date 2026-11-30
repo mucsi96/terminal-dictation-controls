@@ -12,6 +12,7 @@ function activate(context) {
         directory: context.extensionPath,
         enabled: () => vscode.workspace.getConfiguration('terminalDictationControls').get('overlay.enabled', true),
         onStop: () => vscode.commands.executeCommand('terminalDictationControls.stop'),
+        onVisibilityChanged: visible => vscode.commands.executeCommand('setContext', 'terminalDictationControlsOverlayVisible', visible),
         log: message => {
             if (!output) {
                 output = vscode.window.createOutputChannel('Terminal Dictation Controls');
@@ -41,6 +42,10 @@ function activate(context) {
     );
     // Prewarm the hidden helper so C# compilation does not delay the first pill.
     overlay.configure();
+    context.subscriptions.push(vscode.commands.registerCommand('terminalDictationControls.dismissOverlay', () => {
+        // Dismiss only the UI; keep native dictation and its startup tracking intact.
+        overlay.show('HIDE');
+    }));
     for (const [command, target] of [
         ['terminalDictationControls.start', 'workbench.action.terminal.startVoice'],
         ['terminalDictationControls.stop', 'workbench.action.terminal.stopVoice'],

@@ -47,6 +47,7 @@ function loadExtension(executeCommand = async () => {}) {
         require(id) {
             if (id === './overlay') {
                 return { WindowsOverlay: class {
+                    constructor(options) { events.visibilityChanged = options.onVisibilityChanged; }
                     configure() {}
                     show(state) { overlayStates.push(state); }
                     dispose() {}
@@ -73,7 +74,7 @@ test('toolbar commands forward to native dictation and are disposed with the ext
     assert.deepEqual(extension.errors, []);
     assert.deepEqual(extension.overlayStates, ['START', 'ACTIVE', 'HIDE', 'HIDE']);
     extension.context.subscriptions.forEach(subscription => subscription.dispose());
-    assert.equal(extension.disposed.length, 3);
+    assert.equal(extension.disposed.length, 4);
 });
 
 test('native command failures reach the user without leaving a custom recording state', async () => {
@@ -165,6 +166,59 @@ test('both terminal surfaces have mutually exclusive native-state controls', () 
         }
         assert.ok(entries.every(entry => extension.commands.has(entry.command)));
     }
-    assert.equal(manifest.contributes.commands[1].enablement, 'terminalDictationInProgress');
-    assert.ok(fs.existsSync(path.join(__dirname, '..', manifest.contributes.commands[1].icon.light)));
+    const stop = manifest.contributes.commands.find(command => command.command === 'terminalDictationControls.stop');
+    assert.equal(stop.enablement, 'terminalDictationInProgress');
+    assert.ok(fs.existsSync(path.join(__dirname, '..', stop.icon.light)));
+});
+
+test('Escape only hides the overlay without stopping dictation or changing startup state', async () => {
+    let finish;
+    let entered;
+    const nativeStarted = new Promise(resolve => { entered = resolve; });
+    const calls = [];
+    const extension = loadExtension(id => {
+        calls.push(id);
+        entered();
+        return new Promise(resolve => { finish = resolve; });
+    });
+    const pending = extension.commands.get('terminalDictationControls.start')();
+    await nativeStarted;
+    await extension.commands.get('terminalDictationControls.dismissOverlay')();
+    assert.deepEqual(calls, ['workbench.action.terminal.startVoice']);
+    assert.equal(extension.states.terminalDictationControlsStarting, true);
+    assert.equal(extension.overlayStates.at(-1), 'HIDE');
+    finish();
+    await pending;
+});
+
+test('overlay visibility is exposed to VS Code keybinding contexts', async () => {
+    const extension = loadExtension();
+    await extension.events.visibilityChanged(true);
+    assert.equal(extension.states.terminalDictationControlsOverlayVisible, true);
+    await extension.events.visibilityChanged(false);
+    assert.equal(extension.states.terminalDictationControlsOverlayVisible, false);
+});
+
+test('Enter and Escape override terminal keys only for a visible overlay with terminal focus', () => {
+    const bindings = manifest.contributes.keybindings;
+    assert.deepEqual(bindings.map(binding => [binding.key, binding.command, binding.args.commands]), [
+        ['enter', 'runCommands', ['terminalDictationControls.stop']],
+        ['escape', 'runCommands', ['terminalDictationControls.dismissOverlay']]
+    ]);
+    for (const focus of [false, true]) {
+        for (const visible of [false, true]) {
+            for (const active of [false, true]) {
+                for (const starting of [false, true]) {
+                    const state = {
+                        terminalFocus: focus,
+                        terminalDictationControlsOverlayVisible: visible,
+                        terminalDictationInProgress: active,
+                        terminalDictationControlsStarting: starting
+                    };
+                    assert.equal(vm.runInNewContext(bindings[0].when, state), focus && visible && active && !starting);
+                    assert.equal(vm.runInNewContext(bindings[1].when, state), focus && visible);
+                }
+            }
+        }
+    }
 });
