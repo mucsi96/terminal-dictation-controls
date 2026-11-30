@@ -43,18 +43,18 @@ Container windows, the extension runs on the **local desktop UI host**.
 
 ## Optional keyboard shortcut
 
-No keys are assigned automatically. To use **Ctrl+Alt+Space** for start/stop,
+No keys are assigned automatically. To use **Ctrl+Alt+D** for start/stop,
 merge these entries into **Preferences: Open Keyboard Shortcuts (JSON)**:
 
 ```json
 [
   {
-    "key": "ctrl+alt+space",
+    "key": "ctrl+alt+d",
     "command": "workbench.action.terminal.startVoice",
     "when": "terminalFocus && !terminalDictationInProgress"
   },
   {
-    "key": "ctrl+alt+space",
+    "key": "ctrl+alt+d",
     "command": "workbench.action.terminal.stopVoice",
     "when": "terminalDictationInProgress"
   }
