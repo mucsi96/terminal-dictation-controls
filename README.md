@@ -101,6 +101,49 @@ means recording has stopped; final transcription may still be finishing. If the
 sounds remain inaudible, check VS Code's volume in the system mixer and the
 selected audio output device.
 
+## Windows desktop overlay
+
+On Windows, starting dictation through this extension also shows a compact,
+dark floating pill at the bottom center of the foreground window's monitor,
+above the taskbar. It slides/fades up without taking keyboard focus and shows:
+
+- **Getting ready…** with a teal spinner while the start command is pending.
+- **Dictation active** with a gentle decorative animation and session timer
+  after the start command returns. **Speak after VS Code's start tone**: the
+  helper cannot observe model-preparation context keys, and this animation is
+  not a live microphone meter or proof that capture is ready.
+- A **red stop button** that runs the extension's stop command and slides the
+  pill down. It becomes available after startup completes.
+- A **× button** that hides the overlay without stopping dictation.
+
+The toolbar, documented Ctrl+Alt+D shortcut, and extension Command Palette
+actions drive the overlay. Stopping through them dismisses it immediately,
+while VS Code may still be finalizing text. Closing/switching the owning terminal
+also dismisses it. This first version cannot reliably detect native start/stop
+actions, silence-triggered stops, or engine errors handled internally by VS Code;
+use **×** to dismiss a stale overlay. The toolbar remains the native session
+indicator. The overlay follows Windows' client-area animation preference.
+
+To disable it, set **Terminal Dictation Controls: Overlay Enabled** to off:
+
+```json
+{
+  "terminalDictationControls.overlay.enabled": false
+}
+```
+
+The UI is a separate, non-activating Windows Forms window. The extension starts
+Windows PowerShell in the background and compiles the included C# source in
+memory using Windows' .NET Framework; no additional download or SDK is needed.
+The hidden helper is warmed up when the extension activates and reused across
+sessions. It receives only UI state messages, captures no audio, and exits when
+the extension disconnects. It runs locally in Remote - SSH/WSL windows. macOS
+and Linux retain the toolbar controls without an overlay.
+
+If the helper cannot launch (for example, Windows policy blocks it), dictation
+and toolbar controls still work. Details appear in the **Terminal Dictation
+Controls** Output channel.
+
 ## State, privacy, and limitations
 
 - Buttons use VS Code's native terminal-session and model-preparation keys,
@@ -118,7 +161,8 @@ selected audio output device.
   preparation details are not exposed by these built-in-engine context keys.
 - This extension makes no network requests, captures no audio, and sends no
   telemetry. VS Code's chosen dictation engine has its own processing settings.
-- No runtime dependencies, workspace edits, or changes to your keyboard settings.
+- No npm runtime dependencies, workspace edits, or changes to your keyboard
+  settings. The optional Windows overlay uses Windows PowerShell and .NET Framework.
 - A narrow toolbar can move actions into its **…** menu; widen it if needed.
 - Supported on desktop VS Code; browser-only VS Code is not supported.
 - The native dictation context and commands are implementation details of VS
@@ -154,6 +198,18 @@ Manual checks before release:
 6. Check cold and warm starts: loading should precede red stop; speak immediately
    after red stop appears and confirm the first words are retained. Check cleanup
    after final transcription, and repeat with the legacy Speech provider.
+7. On Windows, check overlay slide-in/out, startup/active states, stop and dismiss
+   buttons, focus staying in the terminal, mixed-DPI monitors, and reduced motion.
+   Check stop/dismiss during startup, terminal closure/switching, disabling the
+   setting, and reloading the extension host without leaving an orphan window.
+
+Windows CI compiles the native source and exercises its show/hide/EOF lifecycle.
+To run those checks locally on Windows:
+
+```powershell
+./native/overlay.ps1 -CheckOnly
+node --test test/windows-overlay.test.js
+```
 
 Publishing setup is documented in [PUBLISHING.md](PUBLISHING.md).
 

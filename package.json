@@ -2,7 +2,7 @@
   "name": "terminal-dictation-controls",
   "displayName": "Terminal Dictation Controls",
   "description": "State-aware microphone and stop buttons outside the terminal text area.",
-  "version": "0.1.4",
+  "version": "0.2.0",
   "publisher": "mucsi96",
   "icon": "media/icon.png",
   "license": "MIT",
@@ -48,6 +48,17 @@
     "virtualWorkspaces": true
   },
   "contributes": {
+    "configuration": {
+      "title": "Terminal Dictation Controls",
+      "properties": {
+        "terminalDictationControls.overlay.enabled": {
+          "type": "boolean",
+          "default": true,
+          "scope": "window",
+          "description": "Show a non-focus-stealing Windows desktop overlay for dictation started/stopped through this extension. Uses a local Windows PowerShell/.NET UI helper. The animation is decorative, not a microphone meter; wait for VS Code's start tone. Native/automatic stops cannot always be detected. Has no effect on macOS or Linux."
+        }
+      }
+    },
     "commands": [
       {
         "command": "terminalDictationControls.start",

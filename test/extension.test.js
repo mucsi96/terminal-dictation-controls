@@ -12,6 +12,12 @@ function loadExtension(executeCommand = async () => {}) {
     const errors = [];
     const disposed = [];
     const states = {};
+    const overlayStates = [];
+    const events = {};
+    const subscribe = name => callback => {
+        events[name] = callback;
+        return { dispose() {} };
+    };
     const vscode = {
         commands: {
             registerCommand(id, callback) {
@@ -26,17 +32,35 @@ function loadExtension(executeCommand = async () => {}) {
                 return executeCommand(id, ...args);
             }
         },
-        window: { async showErrorMessage(message) { errors.push(message); } }
+        window: {
+            activeTerminal: {},
+            onDidCloseTerminal: subscribe('closeTerminal'),
+            onDidChangeActiveTerminal: subscribe('changeTerminal'),
+            async showErrorMessage(message) { errors.push(message); }
+        },
+        workspace: {
+            onDidChangeConfiguration: subscribe('configuration'),
+            getConfiguration() { return { get() { return true; } }; }
+        }
     };
     const sandbox = {
-        require(id) { assert.equal(id, 'vscode'); return vscode; },
+        require(id) {
+            if (id === './overlay') {
+                return { WindowsOverlay: class {
+                    configure() {}
+                    show(state) { overlayStates.push(state); }
+                    dispose() {}
+                } };
+            }
+            assert.equal(id, 'vscode'); return vscode;
+        },
         module: { exports: {} },
         Error
     };
     vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../extension.js'), 'utf8'), sandbox);
     const context = { subscriptions: [] };
     sandbox.module.exports.activate(context);
-    return { commands, errors, disposed, context, states };
+    return { commands, errors, disposed, context, states, overlayStates, events, vscode };
 }
 
 test('toolbar commands forward to native dictation and are disposed with the extension', async () => {
@@ -47,6 +71,7 @@ test('toolbar commands forward to native dictation and are disposed with the ext
     await extension.commands.get('terminalDictationControls.pending')();
     assert.deepEqual(calls, ['workbench.action.terminal.startVoice', 'workbench.action.terminal.stopVoice', 'workbench.action.terminal.stopVoice']);
     assert.deepEqual(extension.errors, []);
+    assert.deepEqual(extension.overlayStates, ['START', 'ACTIVE', 'HIDE', 'HIDE']);
     extension.context.subscriptions.forEach(subscription => subscription.dispose());
     assert.equal(extension.disposed.length, 3);
 });
@@ -60,6 +85,31 @@ test('native command failures reach the user without leaving a custom recording 
         'Terminal dictation: Microphone unavailable'
     ]);
     assert.equal(extension.states.terminalDictationControlsStarting, false);
+    assert.ok(!extension.overlayStates.includes('ACTIVE'));
+});
+
+test('stop during startup prevents a late overlay from reappearing', async () => {
+    let finish;
+    const extension = loadExtension(id => id.endsWith('startVoice')
+        ? new Promise(resolve => { finish = resolve; }) : undefined);
+    const pending = extension.commands.get('terminalDictationControls.start')();
+    await Promise.resolve();
+    await extension.commands.get('terminalDictationControls.stop')();
+    finish();
+    await pending;
+    assert.deepEqual(extension.overlayStates, ['START', 'HIDE']);
+});
+
+test('closing or switching the owning terminal dismisses its overlay', async () => {
+    const extension = loadExtension();
+    await extension.commands.get('terminalDictationControls.start')();
+    extension.events.closeTerminal({});
+    assert.equal(extension.overlayStates.at(-1), 'ACTIVE');
+    extension.events.closeTerminal(extension.vscode.window.activeTerminal);
+    assert.equal(extension.overlayStates.at(-1), 'HIDE');
+    await extension.commands.get('terminalDictationControls.start')();
+    extension.events.changeTerminal({});
+    assert.equal(extension.overlayStates.at(-1), 'HIDE');
 });
 
 test('startup stays pending until native acquisition completes and duplicate starts are ignored', async () => {
