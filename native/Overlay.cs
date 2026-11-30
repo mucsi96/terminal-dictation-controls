@@ -246,8 +246,8 @@ namespace TerminalDictationOverlay
                 using (Pen spinner = new Pen(accent, 1.5f))
                 {
                     spinner.StartCap = spinner.EndCap = LineCap.Round;
-                    graphics.DrawEllipse(track, 20, 19, 18, 18);
-                    graphics.DrawArc(spinner, 20, 19, 18, 18, (float)(seconds * 160 % 360), 100);
+                    graphics.DrawEllipse(track, 63, 19, 18, 18);
+                    graphics.DrawArc(spinner, 63, 19, 18, 18, (float)(seconds * 160 % 360), 100);
                 }
             }
             else
