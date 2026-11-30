@@ -77,14 +77,14 @@ namespace TerminalDictationOverlay
         private readonly ToolTip tips = new ToolTip();
         private float scale = 1;
         private double animationStart;
-        private double sessionStart;
+        private double? sessionStart;
         private double visibility;
         private double fromVisibility;
         private double targetVisibility;
         private bool preparing = true;
         private int anchorX;
         private int anchorY;
-        private string lastTime = "";
+        private string lastTime = "00:00";
         private readonly Color accent = Color.FromArgb(83, 221, 188);
 
         internal OverlayWindow()
@@ -156,19 +156,21 @@ namespace TerminalDictationOverlay
             {
                 case "START":
                     preparing = true;
-                    sessionStart = clock.Elapsed.TotalSeconds;
+                    sessionStart = null;
+                    lastTime = "00:00";
                     stop.Enabled = false; // Native session may not exist yet.
                     PlaceOnForegroundMonitor();
                     Animate(true);
                     Emit("STATE START");
                     break;
                 case "ACTIVE":
+                    if (!sessionStart.HasValue)
+                        sessionStart = clock.Elapsed.TotalSeconds;
                     preparing = false;
                     stop.Enabled = true;
                     // ACTIVE can be the first message after helper compilation.
                     if (!Visible && targetVisibility == 0)
                     {
-                        sessionStart = clock.Elapsed.TotalSeconds;
                         PlaceOnForegroundMonitor();
                         Animate(true);
                     }
@@ -242,7 +244,9 @@ namespace TerminalDictationOverlay
                 timer.Stop();
                 Emit("STATE HIDDEN");
             }
-            string elapsed = TimeSpan.FromSeconds(clock.Elapsed.TotalSeconds - sessionStart).ToString(@"mm\:ss");
+            string elapsed = sessionStart.HasValue
+                ? TimeSpan.FromSeconds(clock.Elapsed.TotalSeconds - sessionStart.Value).ToString(@"mm\:ss")
+                : "00:00";
             if (lastTime != elapsed) lastTime = elapsed;
             Invalidate();
         }

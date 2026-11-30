@@ -108,6 +108,8 @@ dark floating pill at the bottom center of the foreground window's monitor,
 above the taskbar. It slides/fades up without taking keyboard focus and shows:
 
 - **Getting ready…** with a teal spinner while the start command is pending.
+  The timer stays at `00:00` during preparation and starts when the overlay
+  switches to **Dictation active**.
 - **Dictation active** with a gentle decorative animation and session timer
   after the start command returns. **Speak after VS Code's start tone**: the
   helper cannot observe model-preparation context keys, and this animation is
