@@ -46,8 +46,8 @@ Container windows, the extension runs on the **local desktop UI host**.
 
 ## Optional keyboard shortcut
 
-Ctrl+Alt+D is not assigned automatically. To use it for start/stop,
-merge these entries into **Preferences: Open Keyboard Shortcuts (JSON)**:
+Ctrl+Alt+D is not assigned automatically. To use it to start dictation,
+merge this entry into **Preferences: Open Keyboard Shortcuts (JSON)**:
 
 ```json
 [
@@ -55,11 +55,6 @@ merge these entries into **Preferences: Open Keyboard Shortcuts (JSON)**:
     "key": "ctrl+alt+d",
     "command": "terminalDictationControls.start",
     "when": "terminalFocus && !terminalDictationInProgress && !terminalDictationControlsStarting"
-  },
-  {
-    "key": "ctrl+alt+d",
-    "command": "terminalDictationControls.stop",
-    "when": "terminalDictationInProgress"
   }
 ]
 ```
@@ -70,14 +65,16 @@ entries into **User Settings (JSON)**, preserving existing entries:
 ```json
 {
   "terminal.integrated.commandsToSkipShell": [
-    "terminalDictationControls.start",
-    "terminalDictationControls.stop"
+    "terminalDictationControls.start"
   ]
 }
 ```
 
 Keep `terminal.integrated.sendKeybindingsToShell` at its default `false`.
 You can choose another key combination without changing the toolbar behavior.
+Remove any older Ctrl+Alt+D binding for `terminalDictationControls.stop`.
+On Windows, **Enter** stops and inserts text when the overlay is visible, startup
+is complete, and the terminal has focus. Otherwise, use the toolbar stop button.
 
 ## Recording sounds
 
@@ -117,7 +114,7 @@ above the taskbar. It slides/fades up without taking keyboard focus and shows:
 
 The compact overlay is display-only, with a near-black background, fine border,
 and only the animation and timer—no labels or clickable buttons. Use the terminal toolbar or the
-documented Ctrl+Alt+D shortcut to start/stop. To hide just the overlay, run
+documented Ctrl+Alt+D shortcut to start, then Enter to stop. To hide just the overlay, run
 **Voice: Hide Dictation Overlay (Keep Recording)** from the Command Palette.
 
 While the overlay is visible, startup has completed, and the terminal has focus,
