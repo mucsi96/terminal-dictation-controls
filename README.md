@@ -79,6 +79,28 @@ entries into **User Settings (JSON)**, preserving existing entries:
 Keep `terminal.integrated.sendKeybindingsToShell` at its default `false`.
 You can choose another key combination without changing the toolbar behavior.
 
+## Recording sounds
+
+VS Code provides the start and stop beeps; they are not played by this extension.
+To enable both, merge these settings into **Preferences: Open User Settings (JSON)**
+on your local desktop client, including when using Remote - SSH or WSL:
+
+```json
+{
+  "accessibility.signals.voiceRecordingStarted": {
+    "sound": "on"
+  },
+  "accessibility.signals.voiceRecordingStopped": {
+    "sound": "on"
+  }
+}
+```
+
+For built-in dictation, wait for the start beep before speaking. The stop beep
+means recording has stopped; final transcription may still be finishing. If the
+sounds remain inaudible, check VS Code's volume in the system mixer and the
+selected audio output device.
+
 ## State, privacy, and limitations
 
 - Buttons use VS Code's native terminal-session and model-preparation keys,
