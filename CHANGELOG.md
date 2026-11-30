@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1
+
+- Match the extension icon to the minimal overlay: a near-black background,
+  fine outline, and monochrome waveform.
+
 ## 0.2.0
 
 - Add terminal-scoped Enter to stop/insert while the overlay is visible, without
