@@ -5,7 +5,8 @@ const vscode = require('vscode');
 function activate(context) {
     for (const [command, target] of [
         ['terminalDictationControls.start', 'workbench.action.terminal.startVoice'],
-        ['terminalDictationControls.stop', 'workbench.action.terminal.stopVoice']
+        ['terminalDictationControls.stop', 'workbench.action.terminal.stopVoice'],
+        ['terminalDictationControls.pending', 'workbench.action.terminal.stopVoice']
     ]) {
         context.subscriptions.push(vscode.commands.registerCommand(command, async () => {
             try {

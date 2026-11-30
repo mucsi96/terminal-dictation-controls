@@ -12,7 +12,8 @@ hidden by the terminal's alternate screen.
 | State | Toolbar control | Click to |
 | --- | --- | --- |
 | Inactive | Microphone | Start terminal dictation |
-| Dictation session active | Red stop square | Stop and insert the transcript |
+| Preparing / finishing | Loading indicator | Wait; click to request stop |
+| Recording, model ready | Red stop square | Stop and insert the transcript |
 
 ## Requirements
 
@@ -33,8 +34,8 @@ the `.vsix` from [GitHub Releases](https://github.com/mucsi96/terminal-dictation
 using **Extensions → … → Install from VSIX…**.
 
 1. Open the Terminal panel or a terminal editor tab.
-2. Click the microphone and speak.
-3. The toolbar changes to a **red stop square** while the session is active.
+2. Click the microphone. **Wait while the loading indicator is visible.**
+3. Start speaking when the toolbar changes to a **red stop square**.
 4. Click stop to insert the transcript. Review it before pressing Enter.
 
 Existing native dictation shortcuts and Command Palette actions update the
@@ -78,10 +79,14 @@ You can choose another key combination without changing the toolbar behavior.
 
 ## State, privacy, and limitations
 
-- Buttons use VS Code's `terminalDictationInProgress` context directly. There is
-  no separate recording flag to get out of sync with automatic stops or failures.
-- **Active means a dictation session**, including model preparation and final
-  transcription. It is not an audio-level meter or proof that speech is audible.
+- Buttons use VS Code's native terminal-session, recording, and model-preparation
+  context keys. There is no timer or separate recording flag to get out of sync.
+- Built-in dictation shows a loading indicator during microphone/backend startup,
+  model preparation, and final transcription. The red stop button appears only
+  when VS Code reports recording and model preparation has finished. It is not
+  an audio-level meter or proof that the selected microphone hears you.
+- The legacy Speech extension uses its native session-started signal; its
+  preparation details are not exposed by these built-in-engine context keys.
 - This extension makes no network requests, captures no audio, and sends no
   telemetry. VS Code's chosen dictation engine has its own processing settings.
 - No runtime dependencies, workspace edits, or changes to your keyboard settings.
@@ -117,6 +122,9 @@ Manual checks before release:
 3. Confirm the red stop button stays outside a full-screen terminal application.
 4. Test in a Remote - SSH window with local microphone access.
 5. Check automatic stop, microphone failure, and terminal closure.
+6. Check cold and warm starts: loading should precede red stop; speak immediately
+   after red stop appears and confirm the first words are retained. Check loading
+   during final transcription, and repeat with the legacy Speech provider.
 
 Publishing setup is documented in [PUBLISHING.md](PUBLISHING.md).
 

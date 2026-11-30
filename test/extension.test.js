@@ -37,10 +37,11 @@ test('toolbar commands forward to native dictation and are disposed with the ext
     const extension = loadExtension(async id => { calls.push(id); });
     await extension.commands.get('terminalDictationControls.start')();
     await extension.commands.get('terminalDictationControls.stop')();
-    assert.deepEqual(calls, ['workbench.action.terminal.startVoice', 'workbench.action.terminal.stopVoice']);
+    await extension.commands.get('terminalDictationControls.pending')();
+    assert.deepEqual(calls, ['workbench.action.terminal.startVoice', 'workbench.action.terminal.stopVoice', 'workbench.action.terminal.stopVoice']);
     assert.deepEqual(extension.errors, []);
     extension.context.subscriptions.forEach(subscription => subscription.dispose());
-    assert.equal(extension.disposed.length, 2);
+    assert.equal(extension.disposed.length, 3);
 });
 
 test('native command failures reach the user without leaving a custom recording state', async () => {
@@ -61,10 +62,29 @@ test('both terminal surfaces have mutually exclusive native-state controls', () 
         ['editor/title', 'resourceScheme == vscode-terminal']
     ]) {
         const entries = manifest.contributes.menus[surface];
-        assert.deepEqual(entries.map(entry => entry.when), [
-            `${prefix} && !terminalDictationInProgress`,
-            `${prefix} && terminalDictationInProgress`
-        ]);
+        // Exercise every combination, including stale global engine state when
+        // another surface is dictating. Exactly one terminal control must show.
+        for (const active of [false, true]) {
+            for (const configured of [false, true]) {
+                for (const recording of [false, true]) {
+                    for (const preparing of [false, true]) {
+                        const state = {
+                            terminalDictationInProgress: active,
+                            chatSpeechToTextConfigured: configured,
+                            chatSpeechToTextRecording: recording,
+                            chatSpeechToTextPreparing: preparing
+                        };
+                        const visible = entries.filter(entry => {
+                            assert.ok(entry.when.startsWith(`${prefix} && `));
+                            return vm.runInNewContext(entry.when.slice(prefix.length + 4), state);
+                        }).map(entry => entry.command);
+                        const expected = !active ? 'start'
+                            : configured && (!recording || preparing) ? 'pending' : 'stop';
+                        assert.deepEqual(visible, [`terminalDictationControls.${expected}`], JSON.stringify(state));
+                    }
+                }
+            }
+        }
         assert.ok(entries.every(entry => extension.commands.has(entry.command)));
     }
     assert.equal(manifest.contributes.commands[1].enablement, 'terminalDictationInProgress');

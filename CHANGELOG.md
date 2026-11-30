@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3
+
+- Show a pending indicator while built-in dictation prepares or finishes, and
+  show the red stop button only once recording is active and the model is ready.
+
 ## 0.1.2
 
 - Add a 128×128 PNG logo for the Marketplace listing and an editable SVG source.
