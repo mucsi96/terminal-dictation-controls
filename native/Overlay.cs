@@ -289,7 +289,8 @@ namespace TerminalDictationOverlay
             DrawText(graphics, "TERMINAL DICTATION", 80, 13, 10, Color.FromArgb(147, 161, 179), FontStyle.Bold);
             DrawText(graphics, preparing ? "Getting ready\u2026" : "Dictation active", 80, 31, 17, Color.FromArgb(238, 244, 249), FontStyle.Bold);
             DrawText(graphics, "Speak after the start tone", 80, 57, 11, Color.FromArgb(162, 175, 191), FontStyle.Regular);
-            DrawText(graphics, lastTime, 253, 15, 10, accent, FontStyle.Regular);
+            if (!preparing)
+                DrawText(graphics, lastTime, 253, 15, 10, accent, FontStyle.Regular);
         }
 
         private static void DrawText(Graphics graphics, string text, float x, float y, float size, Color color, FontStyle style)
