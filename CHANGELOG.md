@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0 (unreleased)
+
+- Add an optional Windows native overlay for extension-driven dictation, with
+  slide/fade transitions, startup spinner, decorative session animation, timer,
+  stop and dismiss buttons, and non-activating window behavior.
+- Keep recording in VS Code; the Windows helper only renders UI. Document native
+  command/automatic-stop limitations and add helper lifecycle checks.
+
 ## 0.1.4
 
 - Fix the stuck pending icon on VS Code 1.148, whose chat recording context no

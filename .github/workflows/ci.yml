@@ -24,3 +24,16 @@ jobs:
           name: extension-vsix
           path: '*.vsix'
           if-no-files-found: error
+
+  windows-overlay:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Compile Windows native overlay
+        shell: powershell
+        run: ./native/overlay.ps1 -CheckOnly
+      - name: Check native window lifecycle
+        run: node --test test/windows-overlay.test.js
