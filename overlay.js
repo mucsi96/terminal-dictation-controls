@@ -6,10 +6,11 @@ const { createInterface } = require('node:readline');
 
 // The companion only renders UI. The line protocol carries no audio or text.
 class WindowsOverlay {
-    constructor({ directory, enabled, onStop, log, platform = process.platform, launch = spawn }) {
+    constructor({ directory, enabled, onVisibilityChanged = () => {}, log, platform = process.platform, launch = spawn }) {
         this.directory = directory;
         this.enabled = enabled;
-        this.onStop = onStop;
+        this.onVisibilityChanged = onVisibilityChanged;
+        this.visible = false;
         this.log = log;
         this.platform = platform;
         this.launch = launch;
@@ -37,6 +38,7 @@ class WindowsOverlay {
         }
         // A stop during helper startup must overwrite START, not queue it.
         this.state = state;
+        if (state === 'HIDE') { this.setVisible(false); }
         if (state !== 'HIDE') {
             this.ensureProcess();
         }
@@ -72,11 +74,8 @@ class WindowsOverlay {
                     clearTimeout(timer);
                     this.ready = true;
                     this.send(this.state);
-                } else if (line === 'STOP' && this.state !== 'HIDE') {
-                    this.show('HIDE');
-                    Promise.resolve().then(this.onStop).catch(error => this.log(String(error)));
-                } else if (line === 'DISMISS') {
-                    this.state = 'HIDE';
+                } else if ((line === 'STATE START' || line === 'STATE ACTIVE') && this.state !== 'HIDE') {
+                    this.setVisible(true);
                 }
             });
             child.stdin.on('error', error => fail(error.message));
@@ -87,6 +86,7 @@ class WindowsOverlay {
                 if (this.child === child) {
                     this.child = undefined;
                     this.ready = false;
+                    this.setVisible(false);
                     if (code !== 0) {
                         this.log(`Windows overlay exited (${code}): ${stderr.trim()}`);
                     }
@@ -103,7 +103,14 @@ class WindowsOverlay {
         }
     }
 
+    setVisible(visible) {
+        if (this.visible === visible) { return; }
+        this.visible = visible;
+        Promise.resolve(this.onVisibilityChanged(visible)).catch(error => this.log(String(error)));
+    }
+
     shutdown() {
+        this.setVisible(false);
         const child = this.child;
         this.child = undefined;
         this.ready = false;

@@ -72,9 +72,6 @@ namespace TerminalDictationOverlay
 
         private readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
         private readonly Stopwatch clock = Stopwatch.StartNew();
-        private readonly Button stop = new Button();
-        private readonly Button dismiss = new Button();
-        private readonly ToolTip tips = new ToolTip();
         private float scale = 1;
         private double animationStart;
         private double? sessionStart;
@@ -85,7 +82,7 @@ namespace TerminalDictationOverlay
         private int anchorX;
         private int anchorY;
         private string lastTime = "00:00";
-        private readonly Color accent = Color.FromArgb(83, 221, 188);
+        private readonly Color accent = Color.FromArgb(228, 232, 236);
 
         internal OverlayWindow()
         {
@@ -96,13 +93,9 @@ namespace TerminalDictationOverlay
             TopMost = true;
             AutoScaleMode = AutoScaleMode.None;
             StartPosition = FormStartPosition.Manual;
-            BackColor = Color.FromArgb(23, 27, 34);
+            BackColor = Color.FromArgb(12, 14, 17);
             DoubleBuffered = true;
             SetStyle(ControlStyles.ResizeRedraw, true);
-            MakeButton(stop, "\u25A0", Color.FromArgb(255, 112, 124), "Stop dictation and insert text");
-            MakeButton(dismiss, "\u00D7", Color.FromArgb(158, 167, 183), "Hide overlay (keeps dictation running)");
-            stop.Click += delegate { Emit("STOP"); Animate(false); };
-            dismiss.Click += delegate { Emit("DISMISS"); Animate(false); };
             timer.Interval = 16;
             timer.Tick += delegate { TickAnimation(); };
         }
@@ -135,21 +128,6 @@ namespace TerminalDictationOverlay
             Console.Out.Flush();
         }
 
-        private void MakeButton(Button button, string text, Color color, string name)
-        {
-            button.Text = text;
-            button.ForeColor = color;
-            button.BackColor = Color.FromArgb(35, 41, 51);
-            button.FlatStyle = FlatStyle.Flat;
-            button.FlatAppearance.BorderSize = 0;
-            button.FlatAppearance.MouseOverBackColor = Color.FromArgb(49, 57, 70);
-            button.TabStop = false;
-            button.Cursor = Cursors.Hand;
-            button.AccessibleName = name;
-            tips.SetToolTip(button, name);
-            Controls.Add(button);
-        }
-
         internal void Command(string command)
         {
             switch (command)
@@ -158,7 +136,6 @@ namespace TerminalDictationOverlay
                     preparing = true;
                     sessionStart = null;
                     lastTime = "00:00";
-                    stop.Enabled = false; // Native session may not exist yet.
                     PlaceOnForegroundMonitor();
                     Animate(true);
                     Emit("STATE START");
@@ -167,7 +144,6 @@ namespace TerminalDictationOverlay
                     if (!sessionStart.HasValue)
                         sessionStart = clock.Elapsed.TotalSeconds;
                     preparing = false;
-                    stop.Enabled = true;
                     // ACTIVE can be the first message after helper compilation.
                     if (!Visible && targetVisibility == 0)
                     {
@@ -190,26 +166,15 @@ namespace TerminalDictationOverlay
             uint dpi = GetDpiForWindow(foreground);
             scale = (dpi == 0 ? 96 : dpi) / 96f;
             Rectangle area = Screen.FromHandle(foreground).WorkingArea;
-            Size = new Size(Px(400), Px(92));
+            Size = new Size(Px(144), Px(56));
             anchorX = area.Left + (area.Width - Width) / 2;
             anchorY = area.Bottom - Height - Px(24);
-            stop.Bounds = new Rectangle(Px(302), Px(24), Px(44), Px(44));
-            dismiss.Bounds = new Rectangle(Px(354), Px(30), Px(28), Px(32));
-            SetButtonFont(stop, 19);
-            SetButtonFont(dismiss, 22);
-            using (GraphicsPath outline = Rounded(new RectangleF(0, 0, Width, Height), Px(22)))
+            using (GraphicsPath outline = Rounded(new RectangleF(0, 0, Width, Height), Px(10)))
             {
                 Region old = Region;
                 Region = new Region(outline);
                 if (old != null) old.Dispose();
             }
-        }
-
-        private void SetButtonFont(Button button, float size)
-        {
-            Font old = button.Font;
-            button.Font = new Font("Segoe UI", Px(size), FontStyle.Regular, GraphicsUnit.Pixel);
-            if (old != Control.DefaultFont) old.Dispose();
         }
 
         private void Animate(bool show)
@@ -270,45 +235,41 @@ namespace TerminalDictationOverlay
             graphics.ScaleTransform(scale, scale);
             graphics.SmoothingMode = SmoothingMode.AntiAlias;
             graphics.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
-            using (GraphicsPath outline = Rounded(new RectangleF(0.5f, 0.5f, 399, 91), 22))
-            using (Pen border = new Pen(Color.FromArgb(58, 68, 82)))
+            using (GraphicsPath outline = Rounded(new RectangleF(0.5f, 0.5f, 143, 55), 10))
+            using (Pen border = new Pen(Color.FromArgb(55, 59, 65)))
                 graphics.DrawPath(border, outline);
-            using (SolidBrush halo = new SolidBrush(Color.FromArgb(29, 54, 53)))
-                graphics.FillEllipse(halo, 18, 22, 48, 48);
 
             double seconds = AnimationEnabled ? clock.Elapsed.TotalSeconds : 0;
             if (preparing)
             {
-                using (Pen track = new Pen(Color.FromArgb(55, 91, 85), 3))
-                using (Pen spinner = new Pen(accent, 3))
+                using (Pen track = new Pen(Color.FromArgb(50, 54, 59), 1.5f))
+                using (Pen spinner = new Pen(accent, 1.5f))
                 {
                     spinner.StartCap = spinner.EndCap = LineCap.Round;
-                    graphics.DrawEllipse(track, 31, 35, 22, 22);
-                    graphics.DrawArc(spinner, 31, 35, 22, 22, (float)(seconds * 220 % 360), 100);
+                    graphics.DrawEllipse(track, 63, 19, 18, 18);
+                    graphics.DrawArc(spinner, 63, 19, 18, 18, (float)(seconds * 160 % 360), 100);
                 }
             }
             else
             {
                 // Decorative session animation, deliberately not an audio meter.
-                using (Pen bar = new Pen(accent, 3))
+                using (Pen bar = new Pen(accent, 2))
                 {
                     bar.StartCap = bar.EndCap = LineCap.Round;
                     for (int i = 0; i < 5; i++)
                     {
-                        float height = 5 + (float)((Math.Sin(seconds * 3.4 + i * 0.9) + 1) * 7);
-                        graphics.DrawLine(bar, 30 + i * 6, 46 - height / 2, 30 + i * 6, 46 + height / 2);
+                        float height = 4 + (float)((Math.Sin(seconds * 2.4 + i * 0.9) + 1) * 6);
+                        graphics.DrawLine(bar, 19 + i * 5, 28 - height / 2, 19 + i * 5, 28 + height / 2);
                     }
                 }
             }
-            DrawText(graphics, "TERMINAL DICTATION", 80, 13, 10, Color.FromArgb(147, 161, 179), FontStyle.Bold);
-            DrawText(graphics, preparing ? "Getting ready\u2026" : "Dictation active", 80, 31, 17, Color.FromArgb(238, 244, 249), FontStyle.Bold);
-            DrawText(graphics, "Speak after the start tone", 80, 57, 11, Color.FromArgb(162, 175, 191), FontStyle.Regular);
-            DrawText(graphics, lastTime, 253, 15, 10, accent, FontStyle.Regular);
+            if (!preparing)
+                DrawText(graphics, lastTime, 82, 20, 13, accent, FontStyle.Regular, "Consolas");
         }
 
-        private static void DrawText(Graphics graphics, string text, float x, float y, float size, Color color, FontStyle style)
+        private static void DrawText(Graphics graphics, string text, float x, float y, float size, Color color, FontStyle style, string family = "Segoe UI")
         {
-            using (Font font = new Font("Segoe UI", size, style, GraphicsUnit.Pixel))
+            using (Font font = new Font(family, size, style, GraphicsUnit.Pixel))
             using (SolidBrush brush = new SolidBrush(color))
                 graphics.DrawString(text, font, brush, x, y);
         }
@@ -318,9 +279,9 @@ namespace TerminalDictationOverlay
             if (disposing)
             {
                 timer.Dispose();
-                tips.Dispose();
             }
             base.Dispose(disposing);
         }
     }
+
 }

@@ -2,9 +2,14 @@
 
 ## 0.2.0 (unreleased)
 
+- Add terminal-scoped Enter to stop/insert while the overlay is visible, without
+  forwarding Enter to the terminal. Leave Escape's native behavior unchanged.
+- Simplify the overlay into a compact, monochrome, display-only status strip;
+  show only the animation and timer, and offer a Command Palette action to hide it.
+
 - Add an optional Windows native overlay for extension-driven dictation, with
   slide/fade transitions, startup spinner, decorative session animation, timer,
-  stop and dismiss buttons, and non-activating window behavior.
+  non-activating window behavior.
 - Keep recording in VS Code; the Windows helper only renders UI. Document native
   command/automatic-stop limitations and add helper lifecycle checks.
 
