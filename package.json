@@ -54,11 +54,11 @@
         "title": "Start Terminal Dictation",
         "category": "Voice",
         "icon": "$(mic)",
-        "enablement": "!terminalDictationInProgress && terminalHasBeenCreated"
+        "enablement": "!terminalDictationInProgress && !terminalDictationControlsStarting && terminalHasBeenCreated"
       },
       {
         "command": "terminalDictationControls.stop",
-        "title": "Dictation Recording: Stop and Insert Text",
+        "title": "Stop Dictation and Insert Text",
         "category": "Voice",
         "icon": {
           "light": "media/stop.svg",
@@ -78,34 +78,34 @@
       "view/title": [
         {
           "command": "terminalDictationControls.start",
-          "when": "view == terminal && !terminalDictationInProgress",
+          "when": "view == terminal && !terminalDictationInProgress && !terminalDictationControlsStarting",
           "group": "navigation@0.1"
         },
         {
           "command": "terminalDictationControls.stop",
-          "when": "view == terminal && terminalDictationInProgress && (!chatSpeechToTextConfigured || (chatSpeechToTextRecording && !chatSpeechToTextPreparing))",
+          "when": "view == terminal && terminalDictationInProgress && !terminalDictationControlsStarting && (!chatSpeechToTextConfigured || !chatSpeechToTextPreparing)",
           "group": "navigation@0.1"
         },
         {
           "command": "terminalDictationControls.pending",
-          "when": "view == terminal && terminalDictationInProgress && chatSpeechToTextConfigured && (!chatSpeechToTextRecording || chatSpeechToTextPreparing)",
+          "when": "view == terminal && (terminalDictationControlsStarting || (terminalDictationInProgress && chatSpeechToTextConfigured && chatSpeechToTextPreparing))",
           "group": "navigation@0.1"
         }
       ],
       "editor/title": [
         {
           "command": "terminalDictationControls.start",
-          "when": "resourceScheme == vscode-terminal && !terminalDictationInProgress",
+          "when": "resourceScheme == vscode-terminal && !terminalDictationInProgress && !terminalDictationControlsStarting",
           "group": "navigation@0.1"
         },
         {
           "command": "terminalDictationControls.stop",
-          "when": "resourceScheme == vscode-terminal && terminalDictationInProgress && (!chatSpeechToTextConfigured || (chatSpeechToTextRecording && !chatSpeechToTextPreparing))",
+          "when": "resourceScheme == vscode-terminal && terminalDictationInProgress && !terminalDictationControlsStarting && (!chatSpeechToTextConfigured || !chatSpeechToTextPreparing)",
           "group": "navigation@0.1"
         },
         {
           "command": "terminalDictationControls.pending",
-          "when": "resourceScheme == vscode-terminal && terminalDictationInProgress && chatSpeechToTextConfigured && (!chatSpeechToTextRecording || chatSpeechToTextPreparing)",
+          "when": "resourceScheme == vscode-terminal && (terminalDictationControlsStarting || (terminalDictationInProgress && chatSpeechToTextConfigured && chatSpeechToTextPreparing))",
           "group": "navigation@0.1"
         }
       ],
