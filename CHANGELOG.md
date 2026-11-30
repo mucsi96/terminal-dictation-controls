@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.4
 
 - Fix the stuck pending icon on VS Code 1.148, whose chat recording context no
   longer reports terminal recording. Track native start-command completion and

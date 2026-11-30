@@ -2,7 +2,7 @@
   "name": "terminal-dictation-controls",
   "displayName": "Terminal Dictation Controls",
   "description": "State-aware microphone and stop buttons outside the terminal text area.",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "publisher": "mucsi96",
   "icon": "media/icon.png",
   "license": "MIT",
